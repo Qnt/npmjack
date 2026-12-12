@@ -21,6 +21,13 @@ export async function fetchPackagePool(): Promise<string[]> {
   }
 
   const data = (await response.json()) as { packages: string[] }
+  if (
+    !Array.isArray(data?.packages) ||
+    !data.packages.length ||
+    data.packages.some((name) => typeof name !== 'string' || !name)
+  ) {
+    throw new PackagePoolError('Invalid deck', 'UNKNOWN', false)
+  }
   return data.packages
 }
 
@@ -34,16 +41,17 @@ export function createPackagePoolRetryPolicy(maxFailures = 3) {
   }
 }
 
+export const packagePoolOptions = {
+  queryKey: ['packagePool'],
+  queryFn: fetchPackagePool,
+  staleTime: 10 * 60 * 1000,
+  gcTime: 30 * 60 * 1000,
+  refetchOnWindowFocus: false,
+  retry: createPackagePoolRetryPolicy(),
+  retryDelay: (attemptIndex: number) => Math.min(1000 * 2 ** attemptIndex, 30000),
+}
 export function usePackagePool() {
-  return useQuery<string[]>({
-    queryKey: ['packagePool'],
-    queryFn: fetchPackagePool,
-    staleTime: 10 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retry: createPackagePoolRetryPolicy(),
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
-  })
+  return useQuery(packagePoolOptions)
 }
 
 async function createPackagePoolError(response: Response) {

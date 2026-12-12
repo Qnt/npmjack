@@ -15,77 +15,35 @@ afterEach(() => {
 })
 
 describe('fetchPackageInfo', () => {
-  it('returns only core package fields needed by gameplay', async () => {
-    mockedOfetch.mockResolvedValueOnce({
-      name: 'react',
-      'dist-tags': { latest: '19.0.0' },
-      versions: {
-        '19.0.0': {
-          version: '19.0.0',
-          description: 'unused description',
-          repository: { url: 'https://github.com/facebook/react' },
-          author: { name: 'Meta' },
-          dist: { tarball: 'https://example.test/react.tgz', unpackedSize: 123 },
-        },
-      },
-      description: 'root description',
-      repository: { url: 'https://github.com/facebook/react' },
-      author: { name: 'Meta' },
-    })
-
-    await expect(fetchPackageInfo('react')).resolves.toEqual({
-      name: 'react',
-      version: '19.0.0',
-      unpackedSize: 123,
-    })
-  })
-
-  it('preserves scoped package slash encoding in registry requests', async () => {
+  it('requests only the latest manifest and keeps scoped names encoded', async () => {
     mockedOfetch.mockResolvedValueOnce({
       name: '@scope/pkg',
-      'dist-tags': { latest: '1.0.0' },
-      versions: {
-        '1.0.0': {
-          version: '1.0.0',
-          dist: { tarball: 'https://example.test/pkg.tgz', unpackedSize: 123 },
-        },
-      },
+      version: '1.0.0',
+      dist: { unpackedSize: 123 },
+      description: 'unused',
     })
-
-    await fetchPackageInfo('@scope/pkg')
-
-    expect(mockedOfetch).toHaveBeenCalledWith('https://registry.npmjs.org/@scope%2Fpkg', {
+    await expect(fetchPackageInfo('@scope/pkg')).resolves.toEqual({
+      name: '@scope/pkg',
+      version: '1.0.0',
+      unpackedSize: 123,
+    })
+    expect(mockedOfetch).toHaveBeenCalledWith('https://registry.npmjs.org/@scope%2Fpkg/latest', {
       timeout: 5000,
     })
   })
-
-  it('rejects packuments without a latest dist-tag', async () => {
-    mockedOfetch.mockResolvedValueOnce({
-      name: 'react',
-      'dist-tags': {},
-      versions: {},
-    })
-
-    await expect(fetchPackageInfo('react')).rejects.toEqual(
-      expect.objectContaining({
-        code: 'INVALID_PAYLOAD',
-        retryable: false,
-      }),
-    )
+  it('returns null for a missing unpacked size', async () => {
+    mockedOfetch.mockResolvedValueOnce({ name: 'react', version: '19.0.0' })
+    await expect(fetchPackageInfo('react')).resolves.toMatchObject({ unpackedSize: null })
   })
-
-  it('rejects packuments missing the latest version payload', async () => {
-    mockedOfetch.mockResolvedValueOnce({
-      name: 'react',
-      'dist-tags': { latest: '1.0.0' },
-      versions: {},
+  it.each([
+    { name: 'react' },
+    { name: 'other', version: '1' },
+    { name: 'react', version: '1', dist: { unpackedSize: -1 } },
+  ])('rejects invalid metadata %j', async (manifest) => {
+    mockedOfetch.mockResolvedValueOnce(manifest)
+    await expect(fetchPackageInfo('react')).rejects.toMatchObject({
+      code: 'INVALID_PAYLOAD',
+      retryable: false,
     })
-
-    await expect(fetchPackageInfo('react')).rejects.toEqual(
-      expect.objectContaining({
-        code: 'INVALID_PAYLOAD',
-        retryable: false,
-      }),
-    )
   })
 })

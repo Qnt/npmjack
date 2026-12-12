@@ -33,23 +33,26 @@ export function GameScreen({
   } = useGameBoard(initialRound)
 
   return (
-    <TableFrame>
+    <TableFrame game>
       <div className="flex flex-1 flex-col gap-4">
-        {packagePoolError ? <PackagePoolError onRetry={handleRetryDeck} /> : null}
-        <PlayBoard
-          dealerDrawing={isLoadingDealer}
-          dealerPackages={game.dealerPackages}
-          dealerTotalMB={game.dealerTotalMB}
-          isLoadingDeck={isLoadingDeck || !isDeckReady}
-          isLoadingPlayer={isLoadingPlayer}
-          onHit={game.drawPlayerPackage}
-          onNewGame={handleStartGame}
-          onStand={game.stand}
-          playerPackages={game.playerPackages}
-          playerTotalMB={game.playerTotalMB}
-          status={game.status}
-          targetMB={game.targetMB}
-        />
+        {packagePoolError ? (
+          <PackagePoolError onRetry={handleRetryDeck} />
+        ) : (
+          <PlayBoard
+            dealerDrawing={isLoadingDealer}
+            dealerPackages={game.dealerPackages}
+            dealerTotalMB={game.dealerTotalMB}
+            isLoadingDeck={isLoadingDeck || !isDeckReady}
+            isLoadingPlayer={isLoadingPlayer}
+            onHit={game.drawPlayerPackage}
+            onNewGame={handleStartGame}
+            onStand={game.stand}
+            playerPackages={game.playerPackages}
+            playerTotalMB={game.playerTotalMB}
+            status={game.status}
+            targetMB={game.targetMB}
+          />
+        )}
       </div>
     </TableFrame>
   )
@@ -59,14 +62,14 @@ function PackagePoolError({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex flex-col gap-3 rounded-[20px] border border-rose-400/30 bg-rose-500/10 p-4 text-rose-50 md:flex-row md:items-center md:justify-between"
+      className="flex flex-col gap-3 rounded-[20px] border border-rose-400/30 bg-[#211a40] p-4 text-rose-50 md:flex-row md:items-center md:justify-between"
     >
       <div>
         <div className="font-display text-[0.72rem] uppercase tracking-[0.18em]">
           Deck unavailable
         </div>
         <p className="mt-1 text-sm text-rose-100/80">
-          Couldn&apos;t load the package pool. Start a fresh round to retry.
+          Couldn&apos;t load the package pool. Retry to start a fresh round.
         </p>
       </div>
       <button

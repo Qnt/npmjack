@@ -40,3 +40,12 @@ describe('createPackagePoolRetryPolicy', () => {
     expect(retry(3, new PackagePoolError('timed out', 'UPSTREAM_TIMEOUT', true))).toBe(false)
   })
 })
+
+it('surfaces an empty deck so the player can retry', async () => {
+  const mock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ packages: [] }))
+  try {
+    await expect(fetchPackagePool()).rejects.toMatchObject({ retryable: false })
+  } finally {
+    mock.mockRestore()
+  }
+})

@@ -171,13 +171,10 @@ export function useGame(
 
   const startDealerPause = useCallback(() => {
     dealerPausingRef.current = true
-    dealerPauseTimeoutRef.current = setTimeout(
-      () => {
-        dealerPausingRef.current = false
-        dealerPauseTimeoutRef.current = null
-      },
-      600 + Math.random() * 800,
-    )
+    dealerPauseTimeoutRef.current = setTimeout(() => {
+      dealerPausingRef.current = false
+      dealerPauseTimeoutRef.current = null
+    }, 220)
   }, [])
 
   const startGame = useCallback(() => {
